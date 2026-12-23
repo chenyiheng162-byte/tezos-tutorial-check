@@ -24,6 +24,14 @@ It does not open a browser and does not test a wallet pairing or a signed operat
 
 The tool runs code taken from the docs (`vite.config.js`) and packages from npm. Run it where there are no secrets. npm install scripts are disabled, and a package name that is not on the allow list in `lib/tutorial.mjs` stops the run.
 
+## Problems found so far
+
+- The first web app tutorial on docs.tezos.com crashes on "Connect wallet" (`Cannot read properties of undefined (reading 'initDB')`). Its unpinned `npm install` now pulls Taquito 25.2.0, which removed a private wallet SDK field the tutorial code reads. See [the write-up](article/connect-wallet-crash.md).
+- The tutorial says Node.js 20 or newer, but current Taquito needs 22 or newer.
+- The companion repository still pins Taquito 24. A fix is submitted as [trilitech/tutorial-applications#37](https://github.com/trilitech/tutorial-applications/pull/37) (open, awaiting review, not merged).
+
+Until the documentation is fixed, the weekly check in this repository is expected to fail.
+
 ## Example: a working version of the app
 
 `example/` is the finished bank dApp for Taquito 25 and Svelte 5 runes, with errors shown on the page instead of only in the console.
