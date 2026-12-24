@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { PAGES, assemble, installLines, nodeRequirement, scriptOf, setting, unexpectedTypeErrors } from './lib/tutorial.mjs';
-import { simulate } from './lib/simulate.mjs';
+import { isNodeProblem, simulate, withRetry } from './lib/simulate.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -109,15 +109,20 @@ if (!opts['no-rpc']) {
     const load = (name) => import(pathToFileURL(require.resolve(name)).href);
     const taquito = await load('@taquito/taquito');
     const app = files['src/App.svelte'];
-    const result = await simulate({
+    const result = await withRetry(() => simulate({
       TezosToolkit: taquito.TezosToolkit,
       OpKind: taquito.OpKind,
       rpcUrl: setting(app, 'rpcUrl'),
       contractAddress: setting(app, 'contractAddress'),
-    });
+    }));
     report('deposit and withdraw simulate on the testnet (nothing is sent)', true, `gas ${result.gas.join(' + ')}`);
   } catch (error) {
-    report('deposit and withdraw simulate on the testnet (nothing is sent)', false, error.message);
+    if (isNodeProblem(error)) {
+      const note = `testnet simulation: the public node did not answer (${error.message})`;
+      console.log(`SKIP  ${note}`);
+      if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Step skipped::${note.replace(/\s+/g, ' ')}`);
+    }
+    else report('deposit and withdraw simulate on the testnet (nothing is sent)', false, error.message);
   }
 }
 

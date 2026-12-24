@@ -16,7 +16,7 @@ Requires Node 22.12 or newer. No wallet, faucet or secret key.
 2. Compares the stated Node.js version with what Taquito requires.
 3. Type-checks the component's script against the installed libraries. This is what catches calls to things that no longer exist. One error is ignored because the tutorial tells readers to ignore it: `get` on the untyped contract storage.
 4. Builds the app with Vite.
-5. Simulates a deposit and a withdrawal on Shadownet through the RPC, using a public baker key as the sender. The signer always throws, so nothing can be sent.
+5. Simulates a deposit and a withdrawal on Shadownet through the RPC, using a public baker key as the sender. The signer always throws, so nothing can be sent. If the public node does not answer after three attempts, this step is reported as skipped, not as a tutorial error. If the node's address no longer exists, it is an error.
 
 It does not open a browser and does not test a wallet pairing or a signed operation.
 
@@ -30,7 +30,7 @@ The tool runs code taken from the docs (`vite.config.js`) and packages from npm.
 - The tutorial says Node.js 20 or newer, but current Taquito needs 22 or newer.
 - The companion repository still pins Taquito 24. A fix is submitted as [trilitech/tutorial-applications#37](https://github.com/trilitech/tutorial-applications/pull/37) (open, awaiting review, not merged).
 
-Until the documentation is fixed, the weekly check in this repository is expected to fail.
+Until the documentation is fixed, the `published-tutorial` job in this repository is expected to fail. The `unit-tests` job checks the tool itself and should be green.
 
 ## Example: a working version of the app
 

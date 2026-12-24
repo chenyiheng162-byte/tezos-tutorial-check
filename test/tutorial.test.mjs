@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALLOWED_PACKAGES, assemble, codeBlocks, installLines, nodeRequirement, scriptOf, setting, unexpectedTypeErrors } from '../lib/tutorial.mjs';
-import { publicAccount, readOnlySigner } from '../lib/simulate.mjs';
+import { isNodeProblem, publicAccount, readOnlySigner, withRetry } from '../lib/simulate.mjs';
 
 const F = '```';
 const block = (lang, code, indent = '') =>
@@ -99,4 +99,22 @@ test('only the documented storage.get type error is ignored', () => {
   const real = "check.ts(30,28): error TS2551: Property 'beaconIDB' does not exist on type 'DAppClient'.";
   assert.deepEqual(unexpectedTypeErrors(`${known}\n`), []);
   assert.deepEqual(unexpectedTypeErrors(`${real}\n${known}\n`), [real]);
+});
+
+test('a slow node is retried and is not blamed on the tutorial', async () => {
+  const slow = Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+  const wait = async () => {};
+  let calls = 0;
+  assert.equal(await withRetry(async () => { if (++calls < 3) throw slow; return 'ok'; }, { wait }), 'ok');
+  await assert.rejects(withRetry(async () => { throw slow; }, { wait }), isNodeProblem);
+  calls = 0;
+  const wrong = new Error('contract entrypoint not found');
+  await assert.rejects(withRetry(async () => { calls++; throw wrong; }, { wait }), wrong);
+  assert.equal(calls, 1);
+  assert.equal(isNodeProblem(wrong), false);
+  assert.equal(isNodeProblem(new Error('RPC 503 on delegates')), true);
+  const gone = new TypeError('fetch failed', { cause: Object.assign(new Error('getaddrinfo ENOTFOUND rpc'), { code: 'ENOTFOUND' }) });
+  assert.equal(isNodeProblem(gone), false);
+  assert.equal(isNodeProblem(new TypeError('fetch failed')), true);
+  assert.equal(isNodeProblem(new Error('Http error response: (500) script rejected')), false);
 });
